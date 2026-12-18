@@ -65,7 +65,6 @@ namespace PetPotty.Pages
         public List<VetVisit> DueReminders { get; set; } = [];
         public List<VetClinicOption> ClinicOptions { get; set; } = [];
         public Dictionary<int, List<VetVisitDocument>> DocumentsByVisit { get; set; } = [];
-        public Dictionary<int, List<VetVisitHistory>> HistoryByVisit { get; set; } = [];
 
         [BindProperty] public VetVisitInput NewVisit { get; set; } = new();
         [BindProperty] public string NewClinicChoice { get; set; } = string.Empty;
@@ -623,7 +622,6 @@ namespace PetPotty.Pages
             foreach (var visit in Visits)
             {
                 DocumentsByVisit[visit.VetVisitID] = _vetVisitService.GetDocuments(UserID, visit.VetVisitID);
-                HistoryByVisit[visit.VetVisitID] = _vetVisitService.GetHistory(UserID, visit.VetVisitID);
             }
 
             if (NewVisit.PetID == 0 && SelectedPetID.HasValue)
@@ -647,9 +645,6 @@ namespace PetPotty.Pages
                 ModelState.AddModelError($"{prefix}.VisitType", "Choose a supported visit type.");
             if (!AppointmentStatuses.Contains(visit.Status, StringComparer.OrdinalIgnoreCase))
                 ModelState.AddModelError($"{prefix}.Status", "Choose a supported status.");
-            if (prefix == nameof(NewVisit)
-                && string.Equals(visit.Status, "Completed", StringComparison.OrdinalIgnoreCase))
-                ModelState.AddModelError($"{prefix}.Status", "Use the Complete Visit workflow to record a completed appointment.");
             if (visit.FollowUpDate.HasValue && visit.FollowUpDate.Value.Date < visit.VisitDate.Date)
                 ModelState.AddModelError($"{prefix}.FollowUpDate", "Follow-up date cannot be earlier than the visit.");
 

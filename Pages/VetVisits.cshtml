@@ -273,7 +273,6 @@
                             var detailsID = $"visitDetails{visit.VetVisitID}";
                             var isFocused = Model.FocusVisitID == visit.VetVisitID;
                             var documents = Model.DocumentsByVisit.GetValueOrDefault(visit.VetVisitID) ?? [];
-                            var history = Model.HistoryByVisit.GetValueOrDefault(visit.VetVisitID) ?? [];
                             var statusClass = $"status-{visit.Status.ToLowerInvariant()}";
                             <article class="visit-card @(visit.IsEmergency ? "is-emergency" : "") @(isFocused ? "visit-focus" : "")"
                                      id="@($"visit-{visit.VetVisitID}")">
@@ -392,7 +391,13 @@
                                         }
                                         <div class="detail-block detail-full">
                                             <small>Record dates</small>
-                                            <p>Created @visit.CreatedAt.ToString("MMM d, yyyy h:mm tt")@if (!string.IsNullOrWhiteSpace(visit.CreatedByName)) { <text> by @visit.CreatedByName</text> } · Updated @visit.UpdatedAt.ToString("MMM d, yyyy h:mm tt")</p>
+                                            <p>
+                                                Created <time data-record-timestamp datetime="@DateTime.SpecifyKind(visit.CreatedAt, DateTimeKind.Utc).ToString("O")">@visit.CreatedAt.ToString("MMM d, yyyy h:mm tt") UTC</time>@if (!string.IsNullOrWhiteSpace(visit.CreatedByName)) { <text> by @visit.CreatedByName</text> }
+                                                @if (visit.UpdatedAt > visit.CreatedAt)
+                                                {
+                                                    <text> · Updated </text><time data-record-timestamp datetime="@DateTime.SpecifyKind(visit.UpdatedAt, DateTimeKind.Utc).ToString("O")">@visit.UpdatedAt.ToString("MMM d, yyyy h:mm tt") UTC</time>
+                                                }
+                                            </p>
                                         </div>
                                     </div>
 
@@ -476,19 +481,7 @@
                                         </div>
                                     }
 
-                                    <div class="fw-bold mb-2">Record history</div>
-                                    <div class="history-list mb-3">
-                                        @foreach (var item in history.Take(6))
-                                        {
-                                            <div class="history-item">
-                                                <strong>@item.ChangeType</strong> · @item.ChangedAt.ToString("MMM d, yyyy h:mm tt")@if (!string.IsNullOrWhiteSpace(item.ChangedByName)) { <text> · @item.ChangedByName</text> }
-                                                @if (!string.IsNullOrWhiteSpace(item.Details))
-                                                {
-                                                    <div>@item.Details</div>
-                                                }
-                                            </div>
-                                        }
-                                    </div>
+
 
                                 </div>
                             </article>
@@ -986,6 +979,16 @@
 
         window.addEventListener('pageshow', () => {
             document.querySelectorAll('.submit-once').forEach(resetSubmitButton);
+        });
+
+        // SQL audit timestamps are UTC; show them in the viewer's local timezone.
+        const recordDateFormatter = new Intl.DateTimeFormat(undefined, {
+            year: 'numeric', month: 'short', day: 'numeric',
+            hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+        });
+        document.querySelectorAll('time[data-record-timestamp]').forEach(element => {
+            const date = new Date(element.dateTime);
+            if (!Number.isNaN(date.getTime())) element.textContent = recordDateFormatter.format(date);
         });
 
         const modalToOpen = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ModalToOpen));
