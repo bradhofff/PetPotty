@@ -146,17 +146,12 @@ public sealed class HealthModel(
 
         PetID = HttpContext.Session.GetInt32(SelectedPetSessionKey);
         NewEvent.EventKind = NormalizeKind(NewEvent.EventKind);
-        if (petService.GetPetByID(userID, NewEvent.PetID) == null)
+        if (NewEvent.PetID != 0 && petService.GetPetByID(userID, NewEvent.PetID) == null)
             return NotFound();
 
-        // NewEvent and EditEvent are both [BindProperty] HealthEventInput on this page.
-        // EditEvent never receives any posted fields here, and ASP.NET Core's automatic
-        // validation of that untouched, still-default nested object records its failures
-        // under bare keys ("PetID", "EventType") rather than an "EditEvent." prefix — so
-        // ClearValidationState(nameof(EditEvent)) can't reach them. Clear everything and
-        // revalidate just NewEvent from scratch, which produces only "NewEvent."-prefixed keys.
-        ModelState.Clear();
-        TryValidateModel(NewEvent, nameof(NewEvent));
+        RevalidateForm(NewEvent, nameof(NewEvent));
+        if (NewEvent.PetID == 0)
+            ModelState.AddModelError("NewEvent.PetID", "Choose a pet.");
 
         if (!HealthEventKinds.All.Contains(NewEvent.EventKind, StringComparer.Ordinal))
             ModelState.AddModelError("NewEvent.EventKind", "Choose symptom or incident.");
@@ -200,12 +195,12 @@ public sealed class HealthModel(
 
         PetID = HttpContext.Session.GetInt32(SelectedPetSessionKey);
         EditEvent.EventKind = NormalizeKind(EditEvent.EventKind);
-        if (petService.GetPetByID(userID, EditEvent.PetID) == null)
+        if (EditEvent.PetID != 0 && petService.GetPetByID(userID, EditEvent.PetID) == null)
             return NotFound();
 
-        // See OnPostLogEvent for why this is a full Clear() rather than ClearValidationState.
-        ModelState.Clear();
-        TryValidateModel(EditEvent, nameof(EditEvent));
+        RevalidateForm(EditEvent, nameof(EditEvent));
+        if (EditEvent.PetID == 0)
+            ModelState.AddModelError("EditEvent.PetID", "Choose a pet.");
 
         if (!HealthEventKinds.All.Contains(EditEvent.EventKind, StringComparer.Ordinal))
             ModelState.AddModelError("EditEvent.EventKind", "Choose symptom or incident.");
@@ -247,6 +242,15 @@ public sealed class HealthModel(
 
         TempData["StatusMessage"] = "Health event removed.";
         return RedirectToPage();
+    }
+
+    private void RevalidateForm(object input, string prefix)
+    {
+        // Discard validation for the other form without losing binding errors here.
+        foreach (var key in ModelState.Keys.ToArray())
+            if (key != prefix && !key.StartsWith(prefix + ".", StringComparison.Ordinal))
+                ModelState.Remove(key);
+        TryValidateModel(input, prefix);
     }
 
     private IActionResult? LoadPage(int userID)

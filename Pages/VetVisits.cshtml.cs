@@ -183,7 +183,7 @@ namespace PetPotty.Pages
             if (!TryGetUserID(out var userID))
                 return RedirectToPage("/Login");
 
-            if (_petService.GetPetByID(userID, NewVisit.PetID) == null)
+            if (NewVisit.PetID != 0 && _petService.GetPetByID(userID, NewVisit.PetID) == null)
                 return NotFound();
             RevalidateForm(NewVisit, nameof(NewVisit));
             UserID = userID;
@@ -247,7 +247,7 @@ namespace PetPotty.Pages
             if (!TryGetUserID(out var userID))
                 return RedirectToPage("/Login");
 
-            if (_petService.GetPetByID(userID, EditVisit.PetID) == null)
+            if (EditVisit.PetID != 0 && _petService.GetPetByID(userID, EditVisit.PetID) == null)
                 return NotFound();
             RevalidateForm(EditVisit, nameof(EditVisit));
             UserID = userID;
@@ -431,8 +431,9 @@ namespace PetPotty.Pages
                 error = "The document name or description is too long.";
             if (error != null)
             {
-                TempData["StatusMessage"] = $"Document not uploaded: {error}";
-                return RedirectToVetVisits(visit.PetID, visit.VetVisitID);
+                ModelState.AddModelError(string.Empty, $"Document not uploaded: {error} Please select the file again.");
+                UserID = userID;
+                return ShowModal("documentModal", visit.PetID);
             }
 
             try
@@ -444,8 +445,9 @@ namespace PetPotty.Pages
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Could not upload a document for vet visit {VetVisitID}", visit.VetVisitID);
-                TempData["StatusMessage"] = "The document could not be saved.";
-                return RedirectToVetVisits(visit.PetID, visit.VetVisitID);
+                ModelState.AddModelError(string.Empty, "The document could not be saved. Please select the file again and retry.");
+                UserID = userID;
+                return ShowModal("documentModal", visit.PetID);
             }
 
             TempData["StatusMessage"] = "Document uploaded.";
@@ -760,7 +762,10 @@ namespace PetPotty.Pages
 
         private void RevalidateForm(object input, string prefix)
         {
-            ModelState.Clear();
+            // Keep conversion errors and attempted values for the submitted form.
+            foreach (var key in ModelState.Keys.ToArray())
+                if (key != prefix && !key.StartsWith(prefix + ".", StringComparison.Ordinal))
+                    ModelState.Remove(key);
             TryValidateModel(input, prefix);
         }
     }

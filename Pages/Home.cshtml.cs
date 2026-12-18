@@ -81,6 +81,7 @@ namespace PetPotty.Pages
         };
         public string? PetImageError { get; set; }
         public string? ModalToOpen { get; set; }
+        public string? TaskFormError { get; set; }
         public string? EditPetCurrentImagePath { get; set; }
 
         // BindProperty maps form inputs to values; it does not establish ownership or
@@ -340,6 +341,8 @@ namespace PetPotty.Pages
 
             UserID = userID;
             ShowAllTime = GetShowAllTime();
+            if (HasTaskFormErrors("NewTask") || string.IsNullOrWhiteSpace(NewTaskType))
+                return ShowTaskFormError("addTaskModal");
             if (!_petService.AddTask(UserID, NewTaskPetID, NewTaskType, NewTaskNotes, NewTaskCreatedAt))
                 return NotFound();
 
@@ -360,6 +363,8 @@ namespace PetPotty.Pages
 
             UserID = userID;
             ShowAllTime = GetShowAllTime();
+            if (HasTaskFormErrors("UpdateTask") || string.IsNullOrWhiteSpace(UpdateTaskType))
+                return ShowTaskFormError("editTaskModal");
             if (!_petService.UpdateTask(UserID, UpdateTaskID, UpdateTaskType, UpdateTaskNotes, UpdateTaskCreatedAt))
                 return NotFound();
 
@@ -508,6 +513,18 @@ namespace PetPotty.Pages
                 7 => now.AddYears(-10),
                 _ => new DateTime(1753, 1, 1)
             };
+        }
+
+        private bool HasTaskFormErrors(string prefix) => ModelState.Any(entry =>
+            entry.Key.StartsWith(prefix, StringComparison.Ordinal) && entry.Value?.Errors.Count > 0);
+
+        private PageResult ShowTaskFormError(string modalID)
+        {
+            TaskFormError = "Check the task type and date and time, then try again.";
+            ModalToOpen = modalID;
+            UserName = HttpContext.Session.GetString("name") ?? string.Empty;
+            LoadData();
+            return Page();
         }
 
         private PageResult ShowPetModalError(string modalID, string message)

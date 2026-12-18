@@ -1295,11 +1295,15 @@ else
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="post" asp-page-handler="AddTask">
-                    <input type="hidden" name="NewTaskPetID" id="newTaskPetID" />
+                    <input type="hidden" asp-for="NewTaskPetID" id="newTaskPetID" />
                     <div class="modal-body">
+                        @if (Model.ModalToOpen == "addTaskModal")
+                        {
+                            <div class="alert alert-danger" role="alert">@Model.TaskFormError</div>
+                        }
                         <div class="mb-3">
                             <label class="form-label">Task Type <span class="required-marker" aria-hidden="true">*</span></label>
-                            <select name="NewTaskType" class="form-select" required>
+                            <select asp-for="NewTaskType" class="form-select" required>
                                 <option value="">-- Select --</option>
                                 <option>Pee</option>
                                 <option>Poop</option>
@@ -1313,12 +1317,12 @@ else
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Date & Time <span class="required-marker" aria-hidden="true">*</span></label>
-                            <input type="datetime-local" name="NewTaskCreatedAt" id="newTaskCreatedAt"
+                            <input type="datetime-local" asp-for="NewTaskCreatedAt" asp-format="{0:yyyy-MM-ddTHH:mm}" id="newTaskCreatedAt"
                                    class="form-control" required />
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Notes</label>
-                            <textarea name="NewTaskNotes" class="form-control" rows="3"
+                            <textarea asp-for="NewTaskNotes" class="form-control" rows="3"
                                       placeholder="Optional notes..."></textarea>
                         </div>
                     </div>
@@ -1340,11 +1344,15 @@ else
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="post" asp-page-handler="UpdateTask" id="editTaskForm">
-                    <input type="hidden" name="UpdateTaskID" id="editTaskID" />
+                    <input type="hidden" asp-for="UpdateTaskID" id="editTaskID" />
                     <div class="modal-body">
+                        @if (Model.ModalToOpen == "editTaskModal")
+                        {
+                            <div class="alert alert-danger" role="alert">@Model.TaskFormError</div>
+                        }
                         <div class="mb-3">
                             <label class="form-label">Task Type <span class="required-marker" aria-hidden="true">*</span></label>
-                            <select name="UpdateTaskType" id="editTaskType" class="form-select" required>
+                            <select asp-for="UpdateTaskType" id="editTaskType" class="form-select" required>
                                 <option value="">-- Select --</option>
                                 <option>Pee</option>
                                 <option>Poop</option>
@@ -1358,12 +1366,12 @@ else
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Date & Time <span class="required-marker" aria-hidden="true">*</span></label>
-                            <input type="datetime-local" name="UpdateTaskCreatedAt" id="editTaskCreatedAt"
+                            <input type="datetime-local" asp-for="UpdateTaskCreatedAt" asp-format="{0:yyyy-MM-ddTHH:mm}" id="editTaskCreatedAt"
                                    class="form-control" required />
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Notes</label>
-                            <textarea name="UpdateTaskNotes" id="editTaskNotes" class="form-control" rows="3"
+                            <textarea asp-for="UpdateTaskNotes" id="editTaskNotes" class="form-control" rows="3"
                                       placeholder="Optional notes..."></textarea>
                         </div>
                     </div>
@@ -1470,6 +1478,9 @@ else
         });
 
         const modalToOpen = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ModalToOpen));
+        if (modalToOpen === 'editTaskModal') {
+            document.getElementById('deleteTaskID').value = document.getElementById('editTaskID').value;
+        }
         if (modalToOpen) {
             bootstrap.Modal.getOrCreateInstance(document.getElementById(modalToOpen)).show();
         }

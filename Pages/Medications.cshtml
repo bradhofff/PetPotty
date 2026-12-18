@@ -522,6 +522,10 @@ else
                     <input type="hidden" asp-for="EditMedID" id="editMedID" />
                     <input type="hidden" name="SelectedPetID" value="@Model.SelectedPetID" />
                     <div class="modal-body">
+                        @if (Model.ModalToOpen == "editMedModal" && !string.IsNullOrWhiteSpace(Model.MedicationError))
+                        {
+                            <div class="alert alert-danger" role="alert">@Model.MedicationError</div>
+                        }
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Medication Name <span class="required-marker" aria-hidden="true">*</span></label>
@@ -655,16 +659,20 @@ else
     <div class="modal fade" id="recordDoseModal" tabindex="-1" aria-labelledby="recordDoseModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <form method="post" asp-page-handler="RecordDose" class="modal-content">
-                <input type="hidden" name="medID" id="recordDoseMedID" />
-                <input type="hidden" name="logDate" id="recordDoseLogDate" />
+                <input type="hidden" name="medID" id="recordDoseMedID" value="@Model.FailedDoseMedID" />
+                <input type="hidden" name="logDate" id="recordDoseLogDate" value="@(Model.ModalToOpen == "recordDoseModal" ? Model.FailedDoseLogDate.ToString("O") : "")" />
                 <input type="hidden" name="utcOffsetMinutes" data-utc-offset />
                 <div class="modal-header"><h5 class="modal-title" id="recordDoseModalLabel">Record dose outcome</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    <div class="mb-3"><label class="form-label fw-semibold">Medication</label><input id="recordDoseMedName" class="form-control" readonly /></div>
-                    <div class="mb-3"><label class="form-label fw-semibold">Scheduled dose</label><input id="recordDoseScheduledDisplay" class="form-control" readonly /></div>
-                    <div class="mb-3"><label for="recordDoseStatus" class="form-label fw-semibold">Outcome</label><select name="status" id="recordDoseStatus" class="form-select" required><option value="Skipped">Skipped</option><option value="Missed">Missed</option></select></div>
+                    @if (Model.ModalToOpen == "recordDoseModal")
+                    {
+                        <div class="alert alert-danger" role="alert">@Model.MedicationError</div>
+                    }
+                    <div class="mb-3"><label class="form-label fw-semibold">Medication</label><input id="recordDoseMedName" class="form-control" value="@Model.FailedDoseMedName" readonly /></div>
+                    <div class="mb-3"><label class="form-label fw-semibold">Scheduled dose</label><input id="recordDoseScheduledDisplay" class="form-control" value="@(Model.ModalToOpen == "recordDoseModal" ? Model.FailedDoseLogDate.ToString("g") : "")" readonly /></div>
+                    <div class="mb-3"><label for="recordDoseStatus" class="form-label fw-semibold">Outcome</label><select name="status" id="recordDoseStatus" class="form-select" required><option value="Skipped" selected="@(Model.FailedDoseStatus == "Skipped")">Skipped</option><option value="Missed" selected="@(Model.FailedDoseStatus == "Missed")">Missed</option></select></div>
                     <div class="mb-3"><label for="recordDoseReason" class="form-label fw-semibold">Reason <span class="required-marker">*</span></label><input name="reason" id="recordDoseReason" class="form-control" maxlength="500" required placeholder="For example: pet refused it" /></div>
-                    <div><label for="recordDoseNotes" class="form-label fw-semibold">Notes (optional)</label><textarea name="notes" id="recordDoseNotes" class="form-control" rows="2" maxlength="1000"></textarea></div>
+                    <div><label for="recordDoseNotes" class="form-label fw-semibold">Notes (optional)</label><textarea name="notes" id="recordDoseNotes" class="form-control" rows="2" maxlength="1000">@Model.FailedDoseNotes</textarea></div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save outcome</button></div>
             </form>
@@ -852,6 +860,7 @@ else
         editTimingCheckbox.addEventListener('change', () => updateTimingControls('edit'));
 
         if (modalToOpen === 'editMedModal') {
+            document.getElementById('deleteMedID').value = document.getElementById('editMedID').value;
             editFrequency.dataset.previousFrequency = editFrequency.value;
             updateTimingControls('edit');
         }

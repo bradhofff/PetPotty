@@ -38,6 +38,11 @@ namespace PetPotty.Pages
         [BindProperty] public int SelectedPetID { get; set; } = 0;
         [BindProperty] public bool ShowAllTime { get; set; } = false;
         public string? MedicationError { get; set; }
+        public int FailedDoseMedID { get; set; }
+        public DateTime FailedDoseLogDate { get; set; }
+        public string? FailedDoseStatus { get; set; }
+        public string? FailedDoseNotes { get; set; }
+        public string? FailedDoseMedName { get; set; }
         public string? ModalToOpen { get; set; }
 
         // ── Add Medication fields ────────────────────────────────────
@@ -328,7 +333,16 @@ namespace PetPotty.Pages
                 && string.IsNullOrWhiteSpace(reason))
             {
                 MedicationError = "Add a short reason for a skipped or manually missed dose.";
+                if (!_medService.OwnsMedication(UserID, medID))
+                    return NotFound();
+                ModalToOpen = "recordDoseModal";
+                FailedDoseMedID = medID;
+                FailedDoseLogDate = logDate;
+                FailedDoseStatus = status;
+                FailedDoseNotes = notes;
                 LoadData();
+                FailedDoseMedName = Pets.SelectMany(p => _medService.GetMedicationsByPetID(UserID, p.PetID))
+                    .FirstOrDefault(m => m.MedID == medID)?.MedicationName;
                 return Page();
             }
             if (!_medService.RecordDose(

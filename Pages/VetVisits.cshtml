@@ -713,6 +713,7 @@
                     <input asp-for="DocumentVisitID" type="hidden" id="documentVisitID" />
                     <div class="modal-header"><div><h2 class="modal-title fs-5" id="documentLabel">Attach receipt or document</h2><div class="small opacity-75" id="documentContext"></div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                     <div class="modal-body">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
                         <div class="mb-3">
                             <label asp-for="DocumentUpload" class="form-label">File <span class="required-marker" aria-hidden="true">*</span></label>
                             <input asp-for="DocumentUpload" id="documentUpload" type="file" class="visually-hidden vet-document-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-file-name-target="documentFileName" required />
